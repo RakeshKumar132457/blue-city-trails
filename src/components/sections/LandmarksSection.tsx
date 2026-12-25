@@ -14,6 +14,7 @@ import {
   X,
 } from "lucide-react";
 import { DAY_PRESETS, LANDMARKS } from "@/data/jodhpur";
+import { withBasePath } from "@/lib/assetPath";
 import { SectionHeading } from "@/components/ui/SectionHeading";
 
 interface LandmarksSectionProps {
@@ -22,6 +23,85 @@ interface LandmarksSectionProps {
 
 const MIN_HOUR = 7.5;
 const MAX_HOUR = 19;
+
+interface DaylightPlate {
+  id: string;
+  peakHour: number;
+  src: string;
+  alt: string;
+  objectPosition: string;
+}
+
+/**
+ * Five seamless, wide-angle Jodhpur photographic plates ordered from dawn to lantern twilight.
+ * As the user scrubs the daylight slider, adjacent plates smoothly crossfade in opacity so
+ * lighting and scenery melt naturally across the day with zero blocky vector buildings.
+ */
+const DAYLIGHT_PLATES: DaylightPlate[] = [
+  {
+    id: "dawn",
+    peakHour: 7.5,
+    src: withBasePath("/images/jodhpur/toorji-stepwell.webp"),
+    alt: "Morning golden light across Toorji Ka Jhalra stepwell, blue houses, and Mehrangarh Fort",
+    objectPosition: "center 45%",
+  },
+  {
+    id: "morning",
+    peakHour: 10.5,
+    src: withBasePath("/images/jodhpur/mehrangarh-ridge.webp"),
+    alt: "Mehrangarh Fort soaring above the cobalt rooftops of Jodhpur under crisp morning skies",
+    objectPosition: "center 42%",
+  },
+  {
+    id: "afternoon",
+    peakHour: 14.5,
+    src: withBasePath("/images/jodhpur/umaid-bhawan-lawns.webp"),
+    alt: "Warm afternoon sunlight illuminating Umaid Bhawan Palace and its landscaped lawns",
+    objectPosition: "center 48%",
+  },
+  {
+    id: "sunset",
+    peakHour: 17.0,
+    src: withBasePath("/images/jodhpur/mehrangarh-sunset.webp"),
+    alt: "Mehrangarh Fort glowing amber and terracotta against Jodhpur's golden sunset sky",
+    objectPosition: "center 40%",
+  },
+  {
+    id: "twilight",
+    peakHour: 19.0,
+    src: withBasePath("/images/jodhpur/sardar-market.webp"),
+    alt: "Lantern-lit Sardar Market spices and illuminated Ghanta Ghar clock tower at twilight",
+    objectPosition: "center 50%",
+  },
+];
+
+function computePlateOpacities(hour: number): number[] {
+  const opacities = DAYLIGHT_PLATES.map(() => 0);
+
+  if (hour <= DAYLIGHT_PLATES[0].peakHour) {
+    opacities[0] = 1;
+    return opacities;
+  }
+
+  const lastIdx = DAYLIGHT_PLATES.length - 1;
+  if (hour >= DAYLIGHT_PLATES[lastIdx].peakHour) {
+    opacities[lastIdx] = 1;
+    return opacities;
+  }
+
+  for (let i = 0; i < lastIdx; i++) {
+    const start = DAYLIGHT_PLATES[i].peakHour;
+    const end = DAYLIGHT_PLATES[i + 1].peakHour;
+    if (hour >= start && hour <= end) {
+      const t = (hour - start) / (end - start);
+      opacities[i] = 1 - t;
+      opacities[i + 1] = t;
+      break;
+    }
+  }
+
+  return opacities;
+}
 
 function formatHour(hour: number): string {
   const whole = Math.floor(hour);
@@ -35,44 +115,32 @@ function getSkyPhase(hour: number) {
   if (hour < 9.5) {
     return {
       label: "Blue Dawn",
-      top: "#173463",
-      mid: "#3e6fa6",
-      horizon: "#e7a473",
-      sunColor: "#ffe2a8",
+      glowColor: "rgba(255, 214, 153, 0.34)",
+      tint: "rgba(23, 52, 99, 0.22)",
       starOpacity: 0,
-      lanternOpacity: 0.15,
     };
   }
   if (hour < 15.25) {
     return {
       label: "Sun City Day",
-      top: "#133c73",
-      mid: "#2d68ab",
-      horizon: "#8dbbe0",
-      sunColor: "#fff4cc",
+      glowColor: "rgba(255, 245, 214, 0.26)",
+      tint: "rgba(19, 60, 115, 0.14)",
       starOpacity: 0,
-      lanternOpacity: 0,
     };
   }
   if (hour < 17.75) {
     return {
       label: "Golden Hour",
-      top: "#182c58",
-      mid: "#7d4a68",
-      horizon: "#e08138",
-      sunColor: "#ffbf5e",
-      starOpacity: 0.18,
-      lanternOpacity: 0.55,
+      glowColor: "rgba(240, 148, 62, 0.42)",
+      tint: "rgba(125, 58, 36, 0.20)",
+      starOpacity: 0.15,
     };
   }
   return {
     label: "Lantern Twilight",
-    top: "#081429",
-    mid: "#13294d",
-    horizon: "#2b4675",
-    sunColor: "#f6ead4",
-    starOpacity: 0.85,
-    lanternOpacity: 0.95,
+    glowColor: "rgba(232, 176, 89, 0.24)",
+    tint: "rgba(9, 20, 41, 0.38)",
+    starOpacity: 0.72,
   };
 }
 
@@ -83,30 +151,29 @@ function buildSmoothRoutePath(points: { mapX: number; mapY: number }[]): string 
     const prev = points[i - 1];
     const curr = points[i];
     const midX = (prev.mapX + curr.mapX) / 2;
-    const archLift = Math.min(prev.mapY, curr.mapY) - 24;
+    const archLift = Math.min(prev.mapY, curr.mapY) - 22;
     d += ` Q ${midX} ${archLift}, ${curr.mapX} ${curr.mapY}`;
   }
   return d;
 }
 
-const STARS = [
-  { x: 92, y: 42, r: 1.4 },
-  { x: 188, y: 68, r: 1.1 },
-  { x: 264, y: 34, r: 1.6 },
-  { x: 356, y: 58, r: 1.2 },
-  { x: 520, y: 36, r: 1.5 },
-  { x: 642, y: 52, r: 1.2 },
-  { x: 718, y: 28, r: 1.6 },
-  { x: 834, y: 48, r: 1.3 },
-  { x: 916, y: 34, r: 1.5 },
-  { x: 952, y: 76, r: 1.1 },
+const BASELINE_PATH = buildSmoothRoutePath(LANDMARKS);
+
+const TWILIGHT_STARS = [
+  { x: 96, y: 36, r: 1.4 },
+  { x: 215, y: 58, r: 1.1 },
+  { x: 340, y: 30, r: 1.5 },
+  { x: 488, y: 46, r: 1.2 },
+  { x: 645, y: 34, r: 1.5 },
+  { x: 792, y: 52, r: 1.2 },
+  { x: 912, y: 32, r: 1.4 },
 ];
 
 export function LandmarksSection({
   onSendCustomDayToBooking,
 }: LandmarksSectionProps) {
   const sliderId = useId();
-  const [dayHour, setDayHour] = useState(10.5);
+  const [dayHour, setDayHour] = useState(17.0);
   const [activeId, setActiveId] = useState("mehrangarh");
   const [plannedIds, setPlannedIds] = useState<string[]>([
     "blue-city",
@@ -119,9 +186,10 @@ export function LandmarksSection({
     LANDMARKS.find((item) => item.id === activeId) ?? LANDMARKS[0];
 
   const sky = getSkyPhase(dayHour);
+  const plateOpacities = useMemo(() => computePlateOpacities(dayHour), [dayHour]);
   const progress = (dayHour - MIN_HOUR) / (MAX_HOUR - MIN_HOUR);
-  const sunX = 110 + progress * 780;
-  const sunY = 218 - Math.sin(progress * Math.PI) * 160;
+  const sunPercentX = 12 + progress * 76;
+  const sunPercentY = 58 - Math.sin(progress * Math.PI) * 44;
 
   // Keep user's custom route ordered naturally by best time of day
   const plannedStops = useMemo(
@@ -140,7 +208,6 @@ export function LandmarksSection({
 
   const handleScrub = (nextHour: number) => {
     setDayHour(nextHour);
-    // Snap focus to the landmark whose ideal lighting window is closest to scrubbed hour
     let nearest = LANDMARKS[0];
     let minDiff = Infinity;
     for (const landmark of LANDMARKS) {
@@ -207,9 +274,9 @@ export function LandmarksSection({
           className="flex flex-col justify-between gap-6 lg:flex-row lg:items-end"
         >
           <SectionHeading
-            eyebrow="Interactive Skyline Planner"
+            eyebrow="Interactive Daylight Trail"
             title="Scrub Through a Day in Jodhpur & Build Your Route"
-            description="Drag the daylight timeline from sunrise to lantern twilight, tap iconic silhouettes on the skyline, and assemble your own private Jodhpur itinerary."
+            description="Slide across Jodhpur from dawn to lantern twilight, watch the real cityscape light transform, and tap stops along the trail to build your private day."
             theme="dark"
           />
 
@@ -238,37 +305,68 @@ export function LandmarksSection({
         </div>
 
         {/* ================================================================
-            SIGNATURE INTERACTIVE SVG JODHPUR SKYLINE + DAYLIGHT SCRUBBER
+            SEAMLESS PHOTOGRAPHIC DAYLIGHT STAGE + MINIMAL ROUTE OVERLAY
            ================================================================ */}
-        <div className="mt-10 overflow-hidden rounded-3xl border border-white/15 bg-indigo-deep/80 shadow-elevated">
-          {/* Interactive Illustrated Skyline Canvas */}
-          <div className="relative w-full overflow-hidden">
+        <div className="mt-10 overflow-hidden rounded-3xl border border-white/15 bg-indigo-deep shadow-elevated">
+          <div className="relative h-[280px] w-full overflow-hidden sm:h-[360px] lg:h-[420px]">
+            {/* Continuously Crossfading Real Jodhpur Photographic Plates */}
+            {DAYLIGHT_PLATES.map((plate, index) => {
+              const opacity = plateOpacities[index] ?? 0;
+              return (
+                <div
+                  key={plate.id}
+                  aria-hidden={opacity < 0.05}
+                  style={{ opacity }}
+                  className="pointer-events-none absolute inset-0 transition-opacity duration-200 ease-out"
+                >
+                  <Image
+                    src={plate.src}
+                    alt={plate.alt}
+                    fill
+                    loading="lazy"
+                    sizes="(min-width: 1280px) 1216px, 96vw"
+                    style={{ objectPosition: plate.objectPosition }}
+                    className="object-cover"
+                  />
+                </div>
+              );
+            })}
+
+            {/* Live Atmospheric Color Wash & Drifting Solar Halo */}
+            <div
+              aria-hidden="true"
+              style={{
+                background: `radial-gradient(circle 280px at ${sunPercentX}% ${sunPercentY}%, ${sky.glowColor}, transparent 72%)`,
+              }}
+              className="pointer-events-none absolute inset-0 mix-blend-screen transition-all duration-300"
+            />
+            <div
+              aria-hidden="true"
+              style={{ backgroundColor: sky.tint }}
+              className="pointer-events-none absolute inset-0 transition-colors duration-500"
+            />
+            {/* Editorial Top & Bottom Scrims so photography shines while the horizon trail stays crystal-sharp */}
+            <div
+              aria-hidden="true"
+              className="pointer-events-none absolute inset-0 bg-gradient-to-t from-indigo-deep/95 via-indigo-deep/30 to-indigo-deep/30"
+            />
+
+            {/* Minimalist Cartographic Elevation Route Overlay (Zero cartoon shapes) */}
             <svg
               viewBox="0 0 1000 360"
               role="img"
-              aria-label={`Illustrated Jodhpur skyline at ${formatHour(dayHour)}, ${sky.label}. Select landmarks along the route.`}
-              className="block h-[230px] w-full select-none sm:h-[300px] lg:h-[340px]"
+              aria-label={`Interactive Jodhpur trail at ${formatHour(dayHour)}, ${sky.label}. Select landmarks along the route.`}
+              className="absolute inset-0 h-full w-full select-none"
               preserveAspectRatio="xMidYMax slice"
             >
-              <defs>
-                <linearGradient id="jodhpur-sky" x1="0" y1="0" x2="0" y2="1">
-                  <stop offset="0%" stopColor={sky.top} />
-                  <stop offset="56%" stopColor={sky.mid} />
-                  <stop offset="100%" stopColor={sky.horizon} />
-                </linearGradient>
-                <radialGradient id="sun-glow" cx="50%" cy="50%" r="50%">
-                  <stop offset="0%" stopColor={sky.sunColor} stopOpacity="0.95" />
-                  <stop offset="45%" stopColor={sky.sunColor} stopOpacity="0.35" />
-                  <stop offset="100%" stopColor={sky.sunColor} stopOpacity="0" />
-                </radialGradient>
-              </defs>
-
-              {/* Dynamic Sky Backdrop */}
-              <rect width="1000" height="360" fill="url(#jodhpur-sky)" />
-
-              {/* Twinkling Stars (fade in at twilight) */}
-              <g style={{ opacity: sky.starOpacity, transition: "opacity 0.5s ease" }}>
-                {STARS.map((star) => (
+              {/* Delicate stars fading into the upper twilight sky */}
+              <g
+                style={{
+                  opacity: sky.starOpacity,
+                  transition: "opacity 0.5s ease",
+                }}
+              >
+                {TWILIGHT_STARS.map((star) => (
                   <circle
                     key={`${star.x}-${star.y}`}
                     cx={star.x}
@@ -279,139 +377,15 @@ export function LandmarksSection({
                 ))}
               </g>
 
-              {/* Gliding Sun / Moon Celestial Arc */}
-              <g>
-                <circle cx={sunX} cy={sunY} r="54" fill="url(#sun-glow)" />
-                <circle cx={sunX} cy={sunY} r="14" fill={sky.sunColor} />
-              </g>
-
-              {/* Distant Thar Hills & Chittar Ridge */}
+              {/* Subtle full-city elevation guide thread */}
               <path
-                d="M0 290 Q120 245 240 265 T480 235 T740 225 T1000 260 L1000 360 L0 360 Z"
-                fill="#112747"
-                opacity="0.55"
+                d={BASELINE_PATH}
+                fill="none"
+                stroke="#faf6f0"
+                strokeOpacity="0.24"
+                strokeWidth="1.5"
+                strokeDasharray="4 6"
               />
-
-              {/* Mehrangarh Volcanic Cliff & Iconic Fort Silhouette (x ~ 430) */}
-              <g fill="#162d50">
-                <path d="M310 360 L345 190 L382 145 L478 145 L515 195 L555 360 Z" />
-                {/* Fort ramparts, palace towers & battlements */}
-                <path
-                  d="M366 150 L366 118 L382 118 L382 106 L402 106 L402 98 L412 92 L422 98 L422 108 L442 108 L442 96 L455 88 L468 96 L468 112 L488 112 L488 124 L500 124 L500 150 Z"
-                  fill="#1f3b66"
-                />
-                {/* Warm illuminated fort palace arches */}
-                <g
-                  fill="#f3b758"
-                  style={{
-                    opacity: 0.28 + sky.lanternOpacity * 0.65,
-                    transition: "opacity 0.5s ease",
-                  }}
-                >
-                  <rect x="386" y="122" width="6" height="10" rx="3" />
-                  <rect x="404" y="118" width="6" height="11" rx="3" />
-                  <rect x="424" y="120" width="7" height="11" rx="3" />
-                  <rect x="448" y="116" width="7" height="12" rx="3" />
-                  <rect x="472" y="124" width="6" height="9" rx="3" />
-                </g>
-              </g>
-
-              {/* Jaswant Thada Marble Cenotaph Silhouette (x ~ 575) */}
-              <g transform="translate(542 162)">
-                <path
-                  d="M4 50 L4 24 L18 24 Q24 10 32 24 L42 24 Q50 4 58 24 L66 24 L66 50 Z"
-                  fill="#d8e3f2"
-                  opacity="0.82"
-                />
-                <path d="M0 50 L72 50 L80 198 L-8 198 Z" fill="#13294b" />
-              </g>
-
-              {/* Umaid Bhawan Palace Art-Deco Dome on Chittar Hill (x ~ 735) */}
-              <g transform="translate(660 152)">
-                <path
-                  d="M0 64 L0 36 L44 36 L44 26 L62 26 Q75 0 88 26 L106 26 L106 36 L150 36 L150 64 Z"
-                  fill="#2a4673"
-                />
-                <path d="M-24 64 L174 64 L196 208 L-44 208 Z" fill="#102544" />
-                <g
-                  fill="#f3b758"
-                  style={{
-                    opacity: 0.25 + sky.lanternOpacity * 0.7,
-                    transition: "opacity 0.5s ease",
-                  }}
-                >
-                  <rect x="16" y="45" width="7" height="8" rx="1" />
-                  <rect x="32" y="45" width="7" height="8" rx="1" />
-                  <rect x="70" y="39" width="10" height="12" rx="4" />
-                  <rect x="110" y="45" width="7" height="8" rx="1" />
-                  <rect x="126" y="45" width="7" height="8" rx="1" />
-                </g>
-              </g>
-
-              {/* Foreground Old City Blue Houses (Brahmpuri / Navchokiya, x ~ 165) */}
-              <g>
-                <rect x="34" y="256" width="52" height="104" fill="#1d4d8c" />
-                <rect x="82" y="238" width="58" height="122" fill="#2860a8" />
-                <rect x="136" y="228" width="66" height="132" fill="#3272c2" />
-                <rect x="196" y="246" width="56" height="114" fill="#235494" />
-                <rect x="246" y="264" width="44" height="96" fill="#1a4378" />
-                {/* Glowing warm haveli windows at dusk */}
-                <g
-                  fill="#ffd27d"
-                  style={{
-                    opacity: 0.15 + sky.lanternOpacity * 0.8,
-                    transition: "opacity 0.5s ease",
-                  }}
-                >
-                  <rect x="52" y="274" width="6" height="9" rx="1" />
-                  <rect x="96" y="256" width="7" height="10" rx="1" />
-                  <rect x="114" y="256" width="7" height="10" rx="1" />
-                  <rect x="152" y="248" width="8" height="11" rx="1" />
-                  <rect x="174" y="248" width="8" height="11" rx="1" />
-                  <rect x="162" y="274" width="8" height="10" rx="1" />
-                  <rect x="214" y="264" width="7" height="9" rx="1" />
-                </g>
-              </g>
-
-              {/* Toorji Ka Jhalra Geometric Stepwell Pool (x ~ 305) */}
-              <g transform="translate(274 268)">
-                <path
-                  d="M0 10 L68 10 L68 92 L0 92 Z"
-                  fill="#19345c"
-                />
-                <path
-                  d="M8 14 L24 28 L16 28 L30 42 L22 42 L34 56 L46 42 L38 42 L52 28 L44 28 L60 14 Z"
-                  fill="#9b543c"
-                  opacity="0.72"
-                />
-                <rect x="18" y="54" width="32" height="12" rx="3" fill="#287a8c" opacity="0.85" />
-              </g>
-
-              {/* Ghanta Ghar Clock Tower & Sardar Market (x ~ 875) */}
-              <g transform="translate(838 222)">
-                <rect x="0" y="54" width="110" height="84" fill="#152b4f" />
-                <path d="M28 54 L28 16 L38 6 L48 16 L48 54 Z" fill="#224170" />
-                <circle
-                  cx="38"
-                  cy="24"
-                  r="5.5"
-                  fill="#ffda94"
-                  style={{ opacity: 0.45 + sky.lanternOpacity * 0.55 }}
-                />
-                {/* Market bazaar warm arch lights */}
-                <g
-                  fill="#f3b758"
-                  style={{ opacity: 0.25 + sky.lanternOpacity * 0.7 }}
-                >
-                  <rect x="10" y="68" width="10" height="12" rx="5" />
-                  <rect x="33" y="68" width="10" height="12" rx="5" />
-                  <rect x="56" y="68" width="10" height="12" rx="5" />
-                  <rect x="79" y="68" width="10" height="12" rx="5" />
-                </g>
-              </g>
-
-              {/* Ground Anchor Base */}
-              <rect y="330" width="1000" height="30" fill="#0b1f3a" />
 
               {/* Animated Custom Day Trail Connecting User's Planned Stops */}
               {routePath && (
@@ -420,15 +394,15 @@ export function LandmarksSection({
                     d={routePath}
                     fill="none"
                     stroke="#e8b059"
-                    strokeOpacity="0.28"
-                    strokeWidth="6"
+                    strokeOpacity="0.38"
+                    strokeWidth="7"
                     strokeLinecap="round"
                   />
                   <path
                     d={routePath}
                     fill="none"
-                    stroke="#ffe1a3"
-                    strokeWidth="2.4"
+                    stroke="#ffe6b0"
+                    strokeWidth="2.5"
                     strokeDasharray="8 6"
                     strokeLinecap="round"
                     className="trail-dash-anim"
@@ -436,10 +410,11 @@ export function LandmarksSection({
                 </>
               )}
 
-              {/* Interactive Landmark Pins on Skyline */}
+              {/* Interactive Stop Beacons */}
               {LANDMARKS.map((landmark) => {
                 const isSelected = landmark.id === active.id;
                 const isPlanned = plannedIds.includes(landmark.id);
+                const shortLabel = landmark.name.split(" ")[0];
                 return (
                   <g
                     key={landmark.id}
@@ -457,44 +432,74 @@ export function LandmarksSection({
                     }}
                     className="cursor-pointer outline-none"
                   >
-                    {/* Active pulsing halo */}
+                    {/* Subtle vertical anchor stem */}
+                    <line
+                      x1="0"
+                      y1="10"
+                      x2="0"
+                      y2="38"
+                      stroke="#faf6f0"
+                      strokeOpacity={isSelected ? "0.65" : "0.25"}
+                      strokeWidth="1"
+                    />
                     {isSelected && (
                       <circle
-                        r="16"
+                        r="18"
                         fill="none"
-                        stroke="#e8b059"
+                        stroke="#ffe6b0"
                         strokeWidth="2"
                         className="pin-ripple"
                       />
                     )}
-                    {/* Invisible generous click target */}
-                    <circle r="22" fill="transparent" />
+                    {/* Generous hit area */}
+                    <circle r="26" fill="transparent" />
                     <circle
-                      r={isSelected ? 10 : 7.5}
-                      fill={isSelected ? "#c87d20" : isPlanned ? "#e8b059" : "#faf6f0"}
+                      r={isSelected ? 10.5 : 7.5}
+                      fill={
+                        isSelected
+                          ? "#c87d20"
+                          : isPlanned
+                            ? "#e8b059"
+                            : "#faf6f0"
+                      }
                       stroke="#0f294a"
                       strokeWidth="2.5"
                     />
-                    {/* Crisp floating label */}
+                    {/* Crisp pill backdrop behind label for effortless contrast over photography */}
+                    <rect
+                      x="-44"
+                      y={isSelected ? -44 : -38}
+                      width="88"
+                      height="24"
+                      rx="12"
+                      fill={
+                        isSelected
+                          ? "rgba(200, 125, 32, 0.94)"
+                          : "rgba(15, 41, 74, 0.78)"
+                      }
+                      stroke={
+                        isSelected
+                          ? "rgba(255, 230, 176, 0.9)"
+                          : "rgba(255, 255, 255, 0.22)"
+                      }
+                      strokeWidth="1"
+                    />
                     <text
-                      y={landmark.mapY < 140 ? -18 : 24}
+                      y={isSelected ? -28 : -22}
                       textAnchor="middle"
                       fill="#faf6f0"
-                      fontSize="11.5"
-                      fontWeight={isSelected ? "700" : "500"}
-                      style={{
-                        textShadow: "0 2px 8px rgba(8,20,41,0.9)",
-                      }}
+                      fontSize="11"
+                      fontWeight={isSelected ? "700" : "600"}
                     >
-                      {landmark.name.split(" ")[0]}
+                      {shortLabel}
                     </text>
                   </g>
                 );
               })}
             </svg>
 
-            {/* Top-left subtle sky readout pill */}
-            <div className="pointer-events-none absolute left-4 top-4 inline-flex items-center gap-2 rounded-full border border-white/15 bg-indigo-deep/70 px-3.5 py-1.5 text-xs font-semibold text-sandstone-50 backdrop-blur-md">
+            {/* Floating Live Time & Atmosphere Pill */}
+            <div className="pointer-events-none absolute left-4 top-4 inline-flex items-center gap-2 rounded-full border border-white/20 bg-indigo-deep/70 px-3.5 py-1.5 text-xs font-semibold text-sandstone-50 backdrop-blur-md">
               <Sun className="h-3.5 w-3.5 text-marigold-light" aria-hidden="true" />
               <span className="tabular-nums">{formatHour(dayHour)}</span>
               <span aria-hidden="true" className="opacity-45">
@@ -502,10 +507,16 @@ export function LandmarksSection({
               </span>
               <span className="text-marigold-light">{sky.label}</span>
             </div>
+
+            {/* Top-right Focused Stop Indicator */}
+            <div className="pointer-events-none absolute right-4 top-4 hidden rounded-full border border-white/15 bg-indigo-deep/65 px-3.5 py-1.5 text-xs font-medium text-sandstone-100 backdrop-blur-md sm:inline-flex sm:items-center sm:gap-1.5">
+              <MapPin className="h-3.5 w-3.5 text-marigold-light" aria-hidden="true" />
+              <span>{active.name}</span>
+            </div>
           </div>
 
           {/* Brand-Consistent Native Range Daylight Scrubber */}
-          <div className="border-t border-white/10 bg-indigo-deep/90 px-5 py-4 sm:px-7">
+          <div className="border-t border-white/10 bg-indigo-deep/95 px-5 py-4 sm:px-7">
             <div className="flex flex-wrap items-center justify-between gap-2 text-xs">
               <label
                 htmlFor={sliderId}
@@ -514,7 +525,7 @@ export function LandmarksSection({
                 Scrub Daylight Across Jodhpur
               </label>
               <span className="text-sandstone-200/80">
-                Focused stop:{" "}
+                Tap a pin or drag to shift light —{" "}
                 <strong className="font-semibold text-sandstone-50">
                   {active.name}
                 </strong>
@@ -526,7 +537,7 @@ export function LandmarksSection({
               type="range"
               min={MIN_HOUR}
               max={MAX_HOUR}
-              step={0.25}
+              step={0.1}
               value={dayHour}
               aria-valuetext={`${formatHour(dayHour)}, ${sky.label} — ${active.name}`}
               onChange={(e) => handleScrub(parseFloat(e.target.value))}
@@ -535,10 +546,34 @@ export function LandmarksSection({
             />
 
             <div className="flex justify-between text-[11px] font-medium text-sandstone-200/65 tabular-nums">
-              <span>07:30 AM · Dawn</span>
-              <span className="hidden sm:inline">10:30 AM · Fort Morning</span>
-              <span className="hidden sm:inline">04:00 PM · Golden Palace</span>
-              <span>07:00 PM · Twilight</span>
+              <button
+                type="button"
+                onClick={() => handleScrub(7.5)}
+                className="transition hover:text-marigold-light"
+              >
+                07:30 AM · Dawn
+              </button>
+              <button
+                type="button"
+                onClick={() => handleScrub(10.5)}
+                className="hidden transition hover:text-marigold-light sm:inline"
+              >
+                10:30 AM · Fort Morning
+              </button>
+              <button
+                type="button"
+                onClick={() => handleScrub(17.0)}
+                className="hidden transition hover:text-marigold-light sm:inline"
+              >
+                05:00 PM · Golden Sunset
+              </button>
+              <button
+                type="button"
+                onClick={() => handleScrub(19.0)}
+                className="transition hover:text-marigold-light"
+              >
+                07:00 PM · Twilight
+              </button>
             </div>
           </div>
         </div>
@@ -633,7 +668,7 @@ export function LandmarksSection({
                 <h3 className="mt-1 font-serif text-2xl font-semibold text-sandstone-50">
                   {plannedStops.length > 0
                     ? `${plannedStops.length} Stops · ~${totalHours} hrs`
-                    : "Tap skyline pins to start"}
+                    : "Tap trail pins to start"}
                 </h3>
               </div>
               {plannedStops.length > 0 && (
@@ -649,9 +684,9 @@ export function LandmarksSection({
 
             {plannedStops.length === 0 ? (
               <p className="mt-5 flex-1 text-sm leading-relaxed text-sandstone-200/75">
-                Pick a preset above or tap any landmark on the Jodhpur skyline
-                to assemble a private day paced around sunrise, shade, and
-                golden hour.
+                Pick a preset above or tap any beacon along the Jodhpur trail to
+                assemble a private day paced around sunrise, shade, and golden
+                hour.
               </p>
             ) : (
               <ol className="mt-5 flex-1 space-y-2.5">
