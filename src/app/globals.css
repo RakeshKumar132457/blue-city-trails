@@ -356,6 +356,31 @@ dialog.heritage-dialog::backdrop {
   );
 }
 
+/* Dawn → Sun City Gold → Sunset → Twilight gradient track for the Day-in-Jodhpur slider */
+.jodhpur-daylight-track::-webkit-slider-runnable-track {
+  background: linear-gradient(
+    var(--slider-direction),
+    #60a5fa 0%,
+    #f6c453 45%,
+    #e07b2a 75%,
+    #4c51bf 100%
+  );
+}
+
+.jodhpur-daylight-track::-moz-range-track {
+  background: linear-gradient(
+    var(--slider-direction),
+    #60a5fa 0%,
+    #f6c453 45%,
+    #e07b2a 75%,
+    #4c51bf 100%
+  );
+}
+
+.jodhpur-daylight-track::-moz-range-progress {
+  background: transparent;
+}
+
 .jodhpur-range::-webkit-slider-thumb {
   -webkit-appearance: none;
   appearance: none;
@@ -399,40 +424,8 @@ dialog.heritage-dialog::backdrop {
 }
 
 /* ==========================================================================
-   7. Interactive Skyline Trail Motion & Pointer Spotlight Cards
+   7. Pointer Spotlight Hover Sheen on Tour Cards
    ========================================================================== */
-@keyframes trail-flow {
-  from {
-    stroke-dashoffset: 28;
-  }
-  to {
-    stroke-dashoffset: 0;
-  }
-}
-
-@keyframes pin-ripple {
-  0% {
-    transform: scale(0.95);
-    opacity: 0.75;
-  }
-  100% {
-    transform: scale(2.15);
-    opacity: 0;
-  }
-}
-
-@media (prefers-reduced-motion: no-preference) {
-  .trail-dash-anim {
-    animation: trail-flow 1.4s linear infinite;
-  }
-
-  .pin-ripple {
-    transform-box: fill-box;
-    transform-origin: center;
-    animation: pin-ripple 2.1s cubic-bezier(0.22, 1, 0.36, 1) infinite;
-  }
-}
-
 .spotlight-card {
   position: relative;
 }

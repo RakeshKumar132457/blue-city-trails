@@ -44,9 +44,6 @@ export interface LandmarkItem {
   insiderTip: string;
   image: string;
   imageAlt: string;
-  /** Position on the 1000x360 illustrated Jodhpur skyline canvas */
-  mapX: number;
-  mapY: number;
   /** Ideal hour of day (24h decimal, e.g., 7.5 = 7:30 AM) */
   bestHour: number;
   timeLabel: string;
