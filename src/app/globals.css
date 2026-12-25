@@ -1,3 +1,459 @@
 @tailwind base;
 @tailwind components;
 @tailwind utilities;
+
+@layer base {
+  html {
+    scroll-behavior: smooth;
+    /* Prevent focused controls and anchor targets from hiding under the fixed header (WCAG 2.4.11) */
+    scroll-padding-top: 5.5rem;
+    background-color: #faf6f0;
+    color: #161b26;
+  }
+
+  @media (prefers-reduced-motion: reduce) {
+    html {
+      scroll-behavior: auto;
+    }
+  }
+
+  body {
+    background-color: #faf6f0;
+    color: #161b26;
+    -webkit-font-smoothing: antialiased;
+    overflow-x: clip;
+  }
+
+  :focus-visible {
+    outline: 2px solid #c87d20;
+    outline-offset: 3px;
+  }
+}
+
+/* ==========================================================================
+   1. Shrinking / Glass Header on Scroll (Native CSS Scroll-Driven Animation)
+   ========================================================================== */
+.site-header {
+  position: fixed;
+  top: 0;
+  left: 0;
+  right: 0;
+  z-index: 40;
+  height: 5.25rem;
+  background-color: rgba(15, 41, 74, 0.18);
+  backdrop-filter: blur(10px);
+  border-bottom: 1px solid rgba(255, 255, 255, 0.12);
+  color: #faf6f0;
+  transition:
+    background-color 0.25s ease,
+    border-color 0.25s ease,
+    color 0.25s ease,
+    box-shadow 0.25s ease;
+}
+
+.site-header.is-scrolled {
+  height: 4.25rem;
+  background-color: rgba(250, 246, 240, 0.94);
+  border-bottom-color: rgba(22, 27, 38, 0.1);
+  color: #161b26;
+  box-shadow: 0 10px 30px -18px rgba(15, 41, 74, 0.22);
+}
+
+.header-ghost-btn {
+  border: 1px solid currentColor;
+  border-color: color-mix(in srgb, currentColor 28%, transparent);
+}
+
+.header-ghost-btn:hover {
+  background-color: color-mix(in srgb, currentColor 10%, transparent);
+}
+
+@media (prefers-reduced-motion: no-preference) {
+  @supports ((animation-timeline: scroll()) and (animation-range: 0% 100%)) {
+    @keyframes header-shrink {
+      from {
+        height: 5.25rem;
+        background-color: rgba(15, 41, 74, 0.22);
+        border-bottom-color: rgba(255, 255, 255, 0.14);
+        color: #faf6f0;
+        box-shadow: none;
+      }
+      to {
+        height: 4.25rem;
+        background-color: rgba(250, 246, 240, 0.95);
+        border-bottom-color: rgba(22, 27, 38, 0.1);
+        color: #161b26;
+        box-shadow: 0 10px 30px -18px rgba(15, 41, 74, 0.22);
+      }
+    }
+
+    .site-header {
+      animation: header-shrink auto linear both;
+      animation-timeline: scroll(block root);
+      animation-range: 0px 140px;
+    }
+  }
+}
+
+/* ==========================================================================
+   2. Scroll-Driven Reveal Effects (Compositor-Only transform + opacity)
+   ========================================================================== */
+@media (prefers-reduced-motion: no-preference) {
+  @supports ((animation-timeline: view()) and (animation-range: entry)) {
+    @keyframes reveal-up {
+      from {
+        opacity: 0;
+        transform: translateY(28px) scale(0.985);
+      }
+      to {
+        opacity: 1;
+        transform: translateY(0) scale(1);
+      }
+    }
+
+    [data-reveal] {
+      animation: reveal-up auto linear both;
+      animation-timeline: view();
+      animation-range: entry 0% entry 34%;
+    }
+  }
+
+  /* Fallback for browsers without CSS view() timeline (driven by IntersectionObserver) */
+  @supports not ((animation-timeline: view()) and (animation-range: entry)) {
+    [data-reveal] {
+      opacity: 0;
+      transform: translateY(24px);
+      transition:
+        opacity 0.6s cubic-bezier(0.22, 1, 0.36, 1),
+        transform 0.6s cubic-bezier(0.22, 1, 0.36, 1);
+    }
+
+    [data-reveal][data-revealed="true"] {
+      opacity: 1;
+      transform: translateY(0);
+    }
+  }
+}
+
+/* Subtle Hero Ambient Motion */
+@keyframes ken-burns {
+  from {
+    transform: scale(1);
+  }
+  to {
+    transform: scale(1.07);
+  }
+}
+
+@keyframes hero-fade-up {
+  from {
+    opacity: 0;
+    transform: translateY(18px);
+  }
+  to {
+    opacity: 1;
+    transform: translateY(0);
+  }
+}
+
+@media (prefers-reduced-motion: no-preference) {
+  .hero-ambient-zoom {
+    animation: ken-burns 22s ease-out forwards;
+  }
+
+  .hero-stagger-1 {
+    animation: hero-fade-up 0.65s cubic-bezier(0.22, 1, 0.36, 1) 0.05s both;
+  }
+  .hero-stagger-2 {
+    animation: hero-fade-up 0.65s cubic-bezier(0.22, 1, 0.36, 1) 0.16s both;
+  }
+  .hero-stagger-3 {
+    animation: hero-fade-up 0.65s cubic-bezier(0.22, 1, 0.36, 1) 0.28s both;
+  }
+  .hero-stagger-4 {
+    animation: hero-fade-up 0.65s cubic-bezier(0.22, 1, 0.36, 1) 0.4s both;
+  }
+}
+
+/* ==========================================================================
+   3. Native <dialog> Modals (Overscroll Containment & Open-Scoped Display)
+   ========================================================================== */
+dialog.heritage-dialog {
+  border: 1px solid rgba(22, 27, 38, 0.12);
+  border-radius: 1.25rem;
+  background-color: #faf6f0;
+  color: #161b26;
+  padding: 0;
+  max-width: 44rem;
+  width: calc(100% - 2rem);
+  max-height: 90dvh;
+  overflow-y: auto;
+  box-shadow: 0 30px 80px -20px rgba(15, 41, 74, 0.42);
+}
+
+dialog.heritage-dialog[open] {
+  display: flex;
+  flex-direction: column;
+}
+
+dialog.heritage-dialog:modal {
+  overscroll-behavior: contain;
+}
+
+dialog.heritage-dialog::backdrop {
+  background: rgba(15, 29, 52, 0.62);
+  backdrop-filter: blur(4px);
+  overflow: hidden;
+  overscroll-behavior: contain;
+}
+
+/* ==========================================================================
+   4. Accessible Form Validation (:user-invalid + fallback via :is())
+   ========================================================================== */
+.form-field-input {
+  transition:
+    border-color 0.2s ease,
+    background-color 0.2s ease,
+    box-shadow 0.2s ease;
+}
+
+.form-field-input:is(:user-invalid, .user-invalid-fallback) {
+  border-color: #b91c1c;
+  background-color: #fef2f2;
+}
+
+.form-field-input:is(:user-valid, .user-valid-fallback) {
+  border-color: #15803d;
+}
+
+.field-error-msg {
+  display: none;
+  color: #b91c1c;
+  font-size: 0.85rem;
+  margin-top: 0.35rem;
+}
+
+.form-field-input:is(:user-invalid, .user-invalid-fallback) + .field-error-msg {
+  display: flex;
+  align-items: center;
+  gap: 0.35rem;
+}
+
+.visually-hidden:where(:not(:focus-within, :active)) {
+  position: absolute !important;
+  clip-path: inset(50%) !important;
+  overflow: hidden !important;
+  width: 1px !important;
+  height: 1px !important;
+  margin: -1px !important;
+  padding: 0 !important;
+  border: 0 !important;
+  white-space: nowrap !important;
+}
+
+/* Subtle custom horizontal scroller for gallery */
+.snap-gallery {
+  scroll-snap-type: x mandatory;
+  scrollbar-width: thin;
+  scrollbar-color: #c9b396 transparent;
+}
+
+.snap-gallery > * {
+  scroll-snap-align: start;
+}
+
+/* ==========================================================================
+   5. Scroll Progress Hairline (Compositor-Only CSS Scroll-Driven Animation)
+   ========================================================================== */
+.scroll-progress-bar {
+  display: none;
+}
+
+@media (prefers-reduced-motion: no-preference) {
+  @supports (animation-timeline: scroll()) {
+    @keyframes grow-progress {
+      from {
+        transform: scaleX(0);
+      }
+      to {
+        transform: scaleX(1);
+      }
+    }
+
+    .scroll-progress-bar {
+      display: block;
+      position: fixed;
+      top: 0;
+      left: 0;
+      z-index: 50;
+      width: 100%;
+      height: 3px;
+      pointer-events: none;
+      background: linear-gradient(90deg, #c87d20 0%, #e8b059 55%, #3b76b8 100%);
+      transform-origin: 0 50%;
+      animation: grow-progress auto linear;
+      animation-timeline: scroll(block root);
+    }
+  }
+}
+
+/* ==========================================================================
+   6. Brand-Consistent Native Range Slider (Jodhpur Daylight Scrubber)
+   Separate WebKit & Firefox pseudo-element blocks + progress() calc fallback
+   ========================================================================== */
+.jodhpur-range {
+  --slider-track-size: 0.45rem;
+  --slider-thumb-size: 1.35rem;
+  --slider-track-radius: 999px;
+  --slider-thumb-radius: 50%;
+  --slider-track-color: rgba(250, 246, 240, 0.28);
+  --slider-fill-color: #e8b059;
+  --slider-thumb-color: #faf6f0;
+  --slider-direction: to right;
+
+  --attr-min: attr(min type(<number>), 7.5);
+  --attr-max: attr(max type(<number>), 19);
+  --control-value: attr(value type(<number>), 10.5);
+  --slider-progress: calc(
+    progress(var(--control-value), var(--attr-min), var(--attr-max)) * 100%
+  );
+
+  appearance: none;
+  inline-size: 100%;
+  block-size: 2.5rem;
+  margin: 0;
+  padding: 0;
+  border: 0;
+  border-radius: 0;
+  background: transparent;
+  cursor: pointer;
+}
+
+@supports not (opacity: progress(1, 0, 100)) {
+  .jodhpur-range {
+    --slider-progress: calc(
+      (var(--control-value) - var(--attr-min)) /
+        (var(--attr-max) - var(--attr-min)) * 100%
+    );
+  }
+}
+
+.jodhpur-range:focus-visible {
+  outline: 2px solid #e8b059;
+  outline-offset: 4px;
+  border-radius: 8px;
+}
+
+/* WebKit/Blink */
+.jodhpur-range::-webkit-slider-runnable-track {
+  block-size: var(--slider-track-size);
+  border: 0;
+  border-radius: var(--slider-track-radius);
+  background: linear-gradient(
+    var(--slider-direction),
+    var(--slider-fill-color) var(--slider-progress),
+    var(--slider-track-color) var(--slider-progress)
+  );
+}
+
+.jodhpur-range::-webkit-slider-thumb {
+  -webkit-appearance: none;
+  appearance: none;
+  inline-size: var(--slider-thumb-size);
+  block-size: var(--slider-thumb-size);
+  margin-block-start: calc(
+    (var(--slider-track-size) - var(--slider-thumb-size)) / 2
+  );
+  border: 3px solid #c87d20;
+  border-radius: var(--slider-thumb-radius);
+  background: var(--slider-thumb-color);
+  box-shadow: 0 4px 14px rgba(15, 41, 74, 0.45);
+  transition: transform 0.18s ease;
+}
+
+.jodhpur-range:hover::-webkit-slider-thumb {
+  transform: scale(1.12);
+}
+
+/* Firefox */
+.jodhpur-range::-moz-range-track {
+  block-size: var(--slider-track-size);
+  border: 0;
+  border-radius: var(--slider-track-radius);
+  background: var(--slider-track-color);
+}
+
+.jodhpur-range::-moz-range-progress {
+  block-size: var(--slider-track-size);
+  border-radius: var(--slider-track-radius);
+  background: var(--slider-fill-color);
+}
+
+.jodhpur-range::-moz-range-thumb {
+  inline-size: var(--slider-thumb-size);
+  block-size: var(--slider-thumb-size);
+  border: 3px solid #c87d20;
+  border-radius: var(--slider-thumb-radius);
+  background: var(--slider-thumb-color);
+  box-shadow: 0 4px 14px rgba(15, 41, 74, 0.45);
+}
+
+/* ==========================================================================
+   7. Interactive Skyline Trail Motion & Pointer Spotlight Cards
+   ========================================================================== */
+@keyframes trail-flow {
+  from {
+    stroke-dashoffset: 28;
+  }
+  to {
+    stroke-dashoffset: 0;
+  }
+}
+
+@keyframes pin-ripple {
+  0% {
+    transform: scale(0.95);
+    opacity: 0.75;
+  }
+  100% {
+    transform: scale(2.15);
+    opacity: 0;
+  }
+}
+
+@media (prefers-reduced-motion: no-preference) {
+  .trail-dash-anim {
+    animation: trail-flow 1.4s linear infinite;
+  }
+
+  .pin-ripple {
+    transform-box: fill-box;
+    transform-origin: center;
+    animation: pin-ripple 2.1s cubic-bezier(0.22, 1, 0.36, 1) infinite;
+  }
+}
+
+.spotlight-card {
+  position: relative;
+}
+
+@media (hover: hover) and (prefers-reduced-motion: no-preference) {
+  .spotlight-card::after {
+    content: "";
+    position: absolute;
+    inset: 0;
+    pointer-events: none;
+    border-radius: inherit;
+    opacity: 0;
+    transition: opacity 0.3s ease;
+    background: radial-gradient(
+      420px circle at var(--mx, 50%) var(--my, 50%),
+      rgba(232, 176, 89, 0.16),
+      transparent 65%
+    );
+  }
+
+  .spotlight-card:hover::after {
+    opacity: 1;
+  }
+}

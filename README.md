@@ -1,34 +1,41 @@
-This is a [Next.js](https://nextjs.org/) project bootstrapped with [`create-next-app`](https://github.com/vercel/next.js/tree/canary/packages/create-next-app).
+# Blue City Trails — Private Jodhpur Tour Guide
 
-## Getting Started
+**Live Site:** [https://rakeshkumar132457.github.io/blue-city-trails/](https://rakeshkumar132457.github.io/blue-city-trails/)
 
-First, run the development server:
+A fast, accessible, editorial Next.js website built for private local tours of **Jodhpur, Rajasthan** ("The Blue City"). Designed around Marwar sandstone & indigo aesthetics, an interactive Jodhpur Skyline Daylight Planner, modern CSS scroll-driven motion, and one-tap WhatsApp tour booking.
+
+## Key Features
+
+- **Interactive Hero Atmosphere Switcher & 3D Postcard Deck**: Shift Jodhpur's light live between *05:30 PM Golden Hour*, *07:30 AM Blue Dawn*, and *07:15 PM Lantern Dusk*, paired with a live Jodhpur IST clock.
+- **Interactive Jodhpur Skyline Daylight Scrubber & Custom Day Builder**: Scrub a native range timeline from sunrise to twilight to shift the illustrated Jodhpur skyline, glow haveli lanterns, trace an animated custom route across 6 iconic stops, and send the assembled itinerary straight to the booking form.
+- **Curated Private Tours & Itinerary Modals**: Filter experiences by theme (*Forts*, *Blue City*, *Desert*, *Full Day*) and open stop-by-stop timelines inside accessible native `<dialog>` modals.
+- **Scroll-Snap Photo Gallery, Field Notes & Native FAQ**: Touch- and keyboard-friendly gallery with lightbox zoom, readable travel field notes, and native `<details>` FAQ grouping — zero dead links.
+- **Accessible WhatsApp Booking Builder**: Post-interaction validation (`:user-invalid` + ARIA live-region sync) generating a pre-filled `wa.me` inquiry plus one-click copy.
+- **Optimized Static Performance**: 14 authentic WebP photographs (~2.4 MB total, down from ~25 MB), zero heavy animation libraries, LCP `fetchPriority="high"`, and automatic GitHub Pages static deployment.
+
+## Quick Customization (Update Guide Contact Info)
+
+Update your real WhatsApp number, phone, email, and brand details once inside [`src/data/jodhpur.ts`](src/data/jodhpur.ts) (`GUIDE_CONFIG`), and every WhatsApp link, call button, and footer detail updates across the entire site.
+
+## Local Development
 
 ```bash
+npm install
 npm run dev
-# or
-yarn dev
-# or
-pnpm dev
 ```
 
-Open [http://localhost:3000](http://localhost:3000) with your browser to see the result.
+Open [http://localhost:3000](http://localhost:3000).
 
-You can start editing the page by modifying `app/page.tsx`. The page auto-updates as you edit the file.
+## Scripts
 
-This project uses [`next/font`](https://nextjs.org/docs/basic-features/font-optimization) to automatically optimize and load Inter, a custom Google Font.
+```bash
+npm run typecheck    # Strict TypeScript check
+npm run lint         # ESLint check
+npm test             # Node unit tests (WhatsApp builder & subpath helper)
+npm run build        # Standard Next.js production build
+npm run build:pages  # Static export build for GitHub Pages (./out)
+```
 
-## Learn More
+## Deployment (GitHub Pages)
 
-To learn more about Next.js, take a look at the following resources:
-
-- [Next.js Documentation](https://nextjs.org/docs) - learn about Next.js features and API.
-- [Learn Next.js](https://nextjs.org/learn) - an interactive Next.js tutorial.
-
-You can check out [the Next.js GitHub repository](https://github.com/vercel/next.js/) - your feedback and contributions are welcome!
-
-## Deploy on Vercel
-
-The easiest way to deploy your Next.js app is to use the [Vercel Platform](https://vercel.com/new?utm_medium=default-template&filter=next.js&utm_source=create-next-app&utm_campaign=create-next-app-readme) from the creators of Next.js.
-
-Check out our [Next.js deployment documentation](https://nextjs.org/docs/deployment) for more details.
+Every push to `main` runs [`.github/workflows/deploy.yml`](.github/workflows/deploy.yml) to export `./out` with the repository subpath automatically configured and publish to GitHub Pages.
